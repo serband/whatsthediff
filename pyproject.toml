@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "whatsthediff"
+version = "0.1.0"
+description = "Compare Excel data, formulas and saved results in an offline report"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["openpyxl>=3.1.5,<4"]
+
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "serband"}]
+keywords = ["excel", "spreadsheet", "diff", "xlsx", "formulas"]
+
+[project.urls]
+Source = "https://github.com/serband/whatsthediff"
+Documentation = "https://github.com/serband/whatsthediff/blob/main/GUIDE.md"
+Issues = "https://github.com/serband/whatsthediff/issues"
+
+[project.scripts]
+whatsthediff = "whatsthediff.__main__:main"
+
+[tool.setuptools.package-data]
+whatsthediff = ["report.html"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

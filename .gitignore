@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+build/
+dist/
+*.egg-info/
+*.xls*
+!tests/fixtures/original.xlsx
+!tests/fixtures/revised.xlsx
+*.html
+!src/whatsthediff/report.html
+.DS_Store
+AGENTS.md

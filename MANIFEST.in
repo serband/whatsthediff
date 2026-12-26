@@ -1,0 +1,1 @@
+include GUIDE.md tests/test_diff.py tests/fixtures/original.xlsx tests/fixtures/revised.xlsx

@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>whatsthediff | Spreadsheet comparison</title>
+<style>
+:root{--green:#217346;--edge:#babec1;--line:#d6d7d8;--grey:#f1f2f3;--ink:#24282b;--rh:24px;--fs:14px;--split:58%}
+*{box-sizing:border-box}
+body{margin:0;background:white;color:var(--ink);font:13px "Segoe UI",Calibri,Arial,sans-serif;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:32px 84px minmax(0,1fr) auto;min-height:520px}
+button,input,select{color:inherit;font:inherit;accent-color:var(--green);min-width:0}
+button{background:transparent;cursor:pointer;border:1px solid transparent;padding:3px 7px}
+button:hover,button:focus-visible{background:#e4f1e8;border-color:#98c1a8}
+button:disabled{opacity:.45;cursor:default;background:none;border-color:transparent}
+button[aria-pressed=true]{background:#d0e9d8;border-color:#90b69d}
+input:focus-visible,select:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+button:active{background:#bad8c9}
+header,footer,.ribbon,.group,.fx,.title,.tabs,.top,.inspector,.tools,.filter label,.nav,.grow{display:flex;align-items:center}
+header,footer{background:var(--green);color:white;gap:12px;padding:0 12px}
+header{justify-content:space-between}
+header b{font-size:14px;display:flex;align-items:center;gap:7px}
+header button{color:white;font-size:12px}header button:hover,header button:focus-visible{background:#155835;border-color:#a1d5ae}
+header svg{width:18px;height:18px}
+#caption{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ribbon{background:#fafafa;border-bottom:1px solid #bcbfc0;padding:4px 6px;gap:1px;overflow-x:auto}
+.group{height:72px;position:relative;gap:2px;padding:0 8px 16px;border-right:1px solid #d5d6d5;flex:none}
+.group>small{position:absolute;bottom:0;left:0;right:0;text-align:center;color:#676b70;font-size:11px}
+.group button{height:55px;line-height:14px;white-space:nowrap;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px}
+.group svg{width:27px;height:27px;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke:#2f6547;stroke-width:1.6}
+.tools{flex:1;max-width:380px;min-width:200px;gap:5px;flex-direction:column;padding:0 14px;align-items:stretch}
+.tools label{display:flex;align-items:center;gap:7px}
+.tools input,.tools select{width:100%;height:25px;background:white;border:1px solid #b5b9bb;padding:2px 6px}
+.tools label>span{min-width:35px}
+main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--split)) 7px minmax(0,1fr)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0}
+.pane{display:grid;grid-template-rows:30px 29px minmax(0,1fr) 29px;min-width:0;min-height:0;position:relative}
+.pane:first-child{border-right:3px double #a9abae}
+.title{gap:9px;padding:0 9px;border-bottom:1px solid var(--edge);background:#e9edf0}
+.title b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.title small{margin-left:auto;color:#595f60;white-space:nowrap;font-size:12px}
+.title span{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:#4c5559}
+.fx{background:white;border-bottom:1px solid var(--edge);min-width:0;gap:8px;padding-right:8px}
+.fx input{font:13px Calibri,Arial,sans-serif;border:0;border-right:1px solid var(--line);height:100%;text-align:center;width:80px;flex:none}
+.fx i{font:italic 600 16px Georgia;color:#57675f;padding-right:8px;border-right:1px solid var(--line)}
+.fx code{white-space:pre;overflow:auto;scrollbar-width:thin;font:13px Consolas,Menlo,monospace;flex:1;line-height:21px}
+mark{background:#ffdda7;color:#6d3b00}
+.fx small{color:#666;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:22px minmax(0,1fr);min-height:0;position:relative;font:var(--fs) Calibri,"Segoe UI",Arial,sans-serif}
+.corner,.cols,.rows{background:#f3f3f3;font-size:12px;position:relative;overflow:hidden;color:#53575b}
+.corner{border:solid #c0c1c3;border-width:0 1px 1px 0}
+.corner:after{content:"";position:absolute;right:4px;bottom:3px;border:7px solid transparent;border-right-color:#b6bcb9;border-bottom-color:#b6bcb9}
+.cols>div,.rows>div,.cell{position:absolute;text-align:center;border:solid #ccc;border-width:0 1px 1px 0;line-height:calc(var(--rh) - 1px);height:var(--rh);white-space:pre;overflow:hidden;user-select:none}
+.cols>div{height:22px;line-height:21px}
+.rows>div{width:100%;text-align:right;padding-right:7px}
+.cols .sel,.rows .sel{color:#125c35;background:#d5e8d9;font-weight:600;border-color:var(--green)}
+.scroll{overflow:auto;min-width:0;min-height:0;position:relative;scrollbar-width:thin;scrollbar-color:#b1b3b5 #f1f1f1}
+.canvas{position:relative;overflow:hidden}
+.cell{padding:0 5px;text-align:left;border-color:#dfdfdf;cursor:cell;text-overflow:ellipsis}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.data{--fill:#cef0cd;--fg:#12632d}
+.formula{--fill:#cce5fc;--fg:#13558e}
+.result{--fill:#fff1a9;--fg:#785706}
+.override{--fill:#ffcdbb;--fg:#92300e}
+.cell.diff,.swatch{background:var(--fill);color:var(--fg)}
+.cell.diff{font-weight:600;border-color:rgba(0,0,0,.13)}
+.cell.sel{outline:2px solid #08743f;outline-offset:-2px;z-index:1}
+.cell.sel:after{content:"";position:absolute;bottom:0;right:0;width:5px;height:5px;background:#08743f}
+.cell:hover{box-shadow:inset 0 0 0 1px #51936f}
+.cell.unknown{background:repeating-linear-gradient(135deg,#fafafa,#fafafa 5px,#f0f0f0 5px,#f0f0f0 6px)}
+.tabs{border-top:1px solid #c8cbcc;background:#f0f0f0;overflow:auto;scrollbar-width:thin;align-items:stretch}
+.tabs button{border-right:1px solid #d3d3d3;white-space:nowrap;padding:3px 15px;font-size:12px}
+.tabs button[aria-pressed=true]{color:#19653e;border-width:0 1px 3px 0;border-color:#237346;background:white;font-weight:600}
+.tabs button.missing{font-style:italic;color:#767676}
+.tabs span{font-size:11px;margin-left:6px;color:#59605c}
+#split{cursor:row-resize;touch-action:none;background:#e4e5e6;border-block:1px solid #c0c1c2;display:grid;place-items:center}
+#split:after{content:"";width:42px;border-top:2px dotted #888}
+.bottom{display:grid;grid-template-columns:196px minmax(0,1fr);min-height:0}
+.filter{border-right:1px solid var(--edge);background:#f9f9f9;overflow:auto}
+.top{height:31px;background:#e9edf0;justify-content:space-between;border-bottom:1px solid #c8cbce;padding:0 8px;gap:6px}
+.top b{font-weight:600;white-space:nowrap}
+.top button{font-size:12px;color:#1b6340;padding:1px 4px}
+.filter label{padding:6px 10px 6px 6px;gap:7px;cursor:pointer;white-space:nowrap}
+.filter label:hover{background:#e3ede6}
+.filter input{margin:0 1px;width:14px;height:14px}
+.swatch{width:13px;height:13px;border:1px solid rgba(0,0,0,.16);display:inline-block;flex:none}
+.filter label b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+.filter p{margin:8px 10px;color:#50565a;font-size:12px;line-height:1.45}
+.filter h3{font-size:12px;margin:9px 9px 3px;border-top:1px solid #d4d6d8;padding-top:10px}
+#runs button{display:block;width:100%;text-align:left;font-size:12px;color:#13558e;overflow-wrap:anywhere}
+.details{display:grid;grid-template-rows:31px minmax(0,1fr);overflow:hidden}
+#results{overflow:auto;position:relative}
+.nav{gap:7px;font-size:12px}
+.nav button{font-size:16px}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:620px;width:100%;text-align:left;font-size:13px}
+th,td{border:solid #ddd;border-width:0 1px 1px 0;padding:5px 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+th{background:#f4f4f4;position:sticky;top:0;color:#494e51;font-weight:500;z-index:1;box-shadow:0 1px #c4c8ca}
+th:first-child{width:16%}th:nth-child(2){width:10%}th:nth-child(3){width:21%}
+td:nth-child(3){color:var(--fg)}
+td .swatch{margin-right:6px;vertical-align:-2px}
+td:nth-child(n+4){font:12px/1.5 Consolas,Menlo,monospace}
+td small{display:block;font:12px "Segoe UI",sans-serif;color:#59615d}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f2f7fc}
+tr.active{background:#dcecff;box-shadow:inset 3px 0 #2c76be}
+#message{padding:14px;color:#52595f}
+footer{min-height:25px;font-size:12px;flex-wrap:wrap;padding-block:3px;gap:8px 16px}
+#status{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#warning{background:#fff0c3;color:#493a0a;padding:1px 6px}
+footer input{width:88px;height:12px;vertical-align:middle;accent-color:#fff}
+dialog{border:1px solid #738579;padding:22px;max-width:min(92vw,520px);color:inherit;line-height:1.55}
+dialog::backdrop{background:#18332942}
+dialog button{float:right;background:var(--green);color:white;padding:5px 22px}
+dialog button:hover{color:var(--green)}
+dialog h2{font-size:18px;margin:0}
+[hidden]{display:none!important}
+@media(max-width:820px){
+body{grid-template-rows:30px auto minmax(0,1fr) auto}
+#caption,.group small{display:none}.group{padding:0 4px;height:52px}.group button{font-size:11px;min-width:44px;height:49px;padding:0 4px}
+.group svg{width:21px;height:21px}.ribbon{flex-wrap:wrap;padding:2px 0}.tools{flex:1 1 100%;max-width:none;flex-direction:row;padding:3px 5px}.tools label{flex:1;min-width:0}
+.bottom{grid-template-columns:155px minmax(0,1fr)}.filter{font-size:11px}.filter label{gap:4px;padding:6px 5px}.filter .top b{font-size:12px}.fx input{width:55px}.fx small{display:none}}
+@media(max-width:620px){
+table{min-width:0;font-size:11px}th,td{padding:4px}
+th:first-child{width:17%}th:nth-child(2){width:10%}th:nth-child(3){width:21%}
+td:nth-child(n+4),td small{font-size:11px}
+td .swatch{width:7px;height:7px;margin-right:3px}
+
+body{min-height:690px}.pair{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+.pane{grid-template-rows:23px 23px minmax(0,1fr) 24px}.pane:first-child{border-right:0;border-bottom:2px solid #8a958e}
+.group button{font-size:11px;min-width:33px;height:42px;gap:2px;padding:0 2px}.group{height:42px;padding:0 2px}.ribbon{justify-content:space-around}
+.group svg{height:19px}.bottom{display:flex;flex-direction:column}.filter{display:flex;flex:none;flex-wrap:wrap;white-space:nowrap;overflow:auto;align-items:center;min-height:32px;max-height:65px}
+.filter label{flex:none}.filter .top{display:contents}.filter .top b,.filter p,.filter h3,.filter #runs,footer label{display:none}
+.details{flex:1}.tools{font-size:12px}.tools label>span{min-width:29px}.title{font-size:12px}.grid{grid-template-columns:34px minmax(0,1fr)}
+footer{gap:5px;padding:3px 5px;font-size:11px}#warning{width:100%}.top{font-size:12px}
+}
+
+#views{display:flex;align-self:stretch;align-items:end;margin:0 8px}
+#views button{font-size:13px;padding:6px 16px;border:0}
+#views button[aria-pressed=true]{background:#fafafa;color:#155835;font-weight:600}
+#caption{flex:1;text-align:center}
+#overview{grid-row:2/4;min-height:0;overflow:auto;background:white}
+#overview .summaryHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;background:#fafafa;border-bottom:1px solid var(--edge);padding:14px 20px}
+#overview h1{margin:0;font-size:19px;font-weight:600}
+#overview p{margin:0;color:#51595b;line-height:1.5}
+#overview .summaryHead button{margin-left:auto;border:1px solid #8ab89d;padding:6px 13px;color:#175336}
+#overview .sheetWrap{padding:16px 20px;max-width:1200px}
+#overview .summaryTable{overflow:auto;max-height:calc(100dvh - 235px);min-height:125px;border:1px solid var(--edge);margin:8px 0 12px}
+#overview table{min-width:740px;border-spacing:0;font-size:14px}
+#overview th,#overview td{width:auto;padding:0;font:inherit;font-variant-numeric:tabular-nums;text-align:right;white-space:normal;vertical-align:middle}
+#overview th{position:sticky;top:0;background:#eff2f1;color:#303e37;font-weight:600;padding:10px 12px;text-align:right}
+#overview th:first-child,#overview td:first-child{width:22%;text-align:left}
+#overview th:nth-child(2),#overview td:nth-child(2){text-align:left;width:13%}
+#overview th:nth-child(6){width:9%}
+#overview .shortLabel,#overview .mobileStatus{display:none}
+#overview tr{cursor:default}
+#overview td{padding:8px 12px;color:#626a69}
+#overview td.link{padding:0}
+#overview td button{width:100%;padding:8px 12px;border:none;text-align:inherit;font:inherit;color:#15563a;white-space:pre-wrap;overflow-wrap:anywhere}
+#overview td button:hover{text-decoration:underline;background:#e2f1e8}
+#overview td:nth-child(6),#overview th:nth-child(6){background:#eaf1ed;font-weight:600}
+#overview .sum td{background:#dcebe2;color:#153d29;font-weight:600;border-bottom:2px solid #6e987e}
+#overview .sum td button{color:inherit}
+#overview .swatch{vertical-align:-1px;margin-right:5px}
+#overview th:last-child,#overview td:last-child{border-right:none}
+#overview tr:last-child td{border-bottom:none}
+#overview .footnote{margin:5px 0;font-size:13px}
+#overview .footnote strong{color:#273c31}
+@media(max-width:760px){
+ #views{margin:0}#views button{padding:6px 9px}header{gap:4px;padding:0 6px}header button{padding:3px}
+ #overview .summaryHead,#overview .sheetWrap{padding:10px}
+ #overview .summaryHead p{order:3;width:100%}#overview h1{font-size:16px}
+ #overview table{min-width:0;font-size:12px}
+ #overview th:nth-child(2),#overview td:nth-child(2),#overview .longLabel{display:none}
+ #overview .shortLabel{display:inline;font-size:11px}
+ #overview .mobileStatus{display:block;text-align:left;color:#606961;font-size:10px;padding:0 5px 5px}
+ #overview th:nth-child(6){width:11%}#overview th:nth-child(4){width:18%}
+ #overview td,#overview th,#overview td button{padding:8px 3px}
+ #overview td:first-child button{padding:6px 5px 1px}
+ #overview th:first-child,#overview td:first-child{position:sticky;left:0;background:#f5f7f6;width:26%;z-index:1}
+ #overview th:first-child{z-index:2}#overview .sum td:first-child{background:#dcebe2}
+ #overview th:nth-child(2),#overview td:nth-child(2){width:15%}
+ #overview .swatch{display:none}
+}
+@media(max-width:460px){header #info{font-size:0}header #info:after{content:"Help";font-size:12px}}
+</style>
+<body>
+<header>
+<b><svg viewBox="0 0 18 18" fill="none" stroke="currentColor"><path d="M1 2H17V16H1Z M1 6H17 M1 11H17 M6 2V16 M11 2V16"/><path fill="white" d="M1 2H17V5H1Z"/></svg>whatsthediff</b>
+<nav id="views" aria-label="Report views"><button id="compareTab" aria-pressed="true" aria-controls="main">Compare</button><button id="summaryTab" aria-pressed="false" aria-controls="overview">Summary</button></nav>
+<span id="caption"></span><button id="info">Comparison details</button>
+</header>
+<div id="ribbon" class="ribbon">
+<div class="group">
+<button id="prev" title="Previous difference (Shift + F7)"><svg viewBox="0 0 28 28"><path d="M4 6h20v17H4zM4 11h20M10 6v17" stroke="#81888c"/><path d="M16 9v14m-6-8 6-6 6 6" stroke-width="3" stroke="#217346"/></svg>Previous</button>
+<button id="next" title="Next difference (F7)"><svg viewBox="0 0 28 28"><path d="M4 6h20v17H4zM4 11h20M10 6v17" stroke="#81888c"/><path d="M16 9v14m-6-6 6 6 6-6" stroke-width="3" stroke="#217346"/></svg>Next</button>
+<small>Differences</small></div>
+<div class="group">
+<button id="formulas" aria-pressed="false" title="Switch between formula text and saved results"><svg viewBox="0 0 28 28"><text x="2" y="21" fill="#217346" stroke="none" font-family="Georgia" font-style="italic" font-size="25">ƒx</text></svg>Formulas</button>
+<button id="fit" aria-pressed="true" title="Adjust both column widths to the contents"><svg viewBox="0 0 28 28"><path d="M5 4v20M23 4v20M6 14h16M10 10l-4 4 4 4M18 10l4 4-4 4"/><path d="M9 4h10M9 24h10" stroke="#909498"/></svg>AutoFit</button>
+<button id="sync" aria-pressed="true" title="Scroll worksheets together"><svg viewBox="0 0 28 28"><path d="M2 4h10v20H2zM16 4h10v20H16zM7 19V9m-3 4 3-4 3 4M21 19V9m-3 4 3-4 3 4"/></svg>Sync scroll</button>
+<small>Worksheet view</small></div>
+<div class="group">
+<button id="copy" title="Copy filtered results for pasting into a spreadsheet"><svg viewBox="0 0 28 28"><path d="M7 19H3V3h13v4" stroke="#7d8784"/><path fill="#ecf5ef" d="M9 8H24V25H9z"/><path d="M12 13h9M12 17h9M12 21h6"/></svg>Copy</button>
+<button id="reset" title="Clear filters and show all changes"><svg viewBox="0 0 28 28"><path d="M3 5h21l-8 9v8l-5 3V14z" stroke="#787e7c"/><path d="m17 15 8 8m0-8-8 8" stroke="#b24e33" stroke-width="2.5"/></svg>Reset</button>
+<small>Results</small></div>
+<div class="tools"><label><span>Find</span><input type="search" id="search" placeholder="Cell, value or formula"></label>
+<label><span>Sheet</span><select id="scope"><option value="">All worksheets</option></select></label></div>
+</div>
+<main id="main">
+<div class="pair" id="pair"></div>
+<div id="split" tabindex="0" role="separator" aria-label="Resize worksheet panes" aria-orientation="horizontal" aria-valuemin="30" aria-valuemax="78" aria-valuenow="58"></div>
+<div class="bottom">
+<section class="filter" id="filters"><div class="top"><b>Show changes</b><button id="all">Clear all</button></div>
+<div id="kinds" style="display:contents"></div>
+<h3 id="runTitle">Repeated formula edits</h3><div id="runs"></div><p id="notice"></p></section>
+<section class="details"><div class="top"><b>Comparison results</b><span id="count" aria-live="polite"></span>
+<div class="nav" id="pager"><button id="back" aria-label="Previous page">‹</button><span id="page"></span><button id="forward" aria-label="Next page">›</button></div></div>
+<div id="results"><table><thead><tr><th>Worksheet</th><th>Cell</th><th>Change</th><th>Before</th><th>After</th></tr></thead><tbody id="body"></tbody></table><div id="message" hidden></div></div>
+</section></div>
+</main>
+<section id="overview" aria-label="Workbook summary" hidden>
+<div class="summaryHead"><h1>Workbook summary</h1><p id="sheetStats"></p><button id="copySummary">Copy summary</button></div>
+<div class="sheetWrap">
+<p>Click a count to open those changes in both workbooks. Totals include all worksheets, regardless of filters.</p>
+<div class="summaryTable"><table aria-label="Cell changes by worksheet" aria-describedby="countRule"><thead><tr id="sumHead"></tr></thead><tbody id="sumRows"></tbody></table></div>
+<p id="countRule" class="footnote"><strong>Total</strong> adds value changes, formula changes and changes to saved results only. Each cell counts once.</p>
+<p class="footnote"><strong>Hardcoded</strong> shows how many formulas were replaced by fixed values. These cells are already included in formula changes.</p>
+<p class="footnote" id="sheetNotes"></p></div>
+</section>
+<footer><b id="total"></b><span id="status" role="status"></span><span id="warning" hidden></span><label>Zoom <input type="range" id="zoom" min="70" max="150" value="100" step="10"> <output id="pct">100%</output></label></footer>
+<dialog id="help"><h2>Comparison details</h2><p id="summary"></p><p id="privacy"></p>
+<p>Cells match by worksheet name and address. The grids show values and formulas, without workbook formatting. Inserts and sorting can move many cells. Added or removed sheets contribute every populated cell.</p>
+<p>Saved results may be stale. No formulas were recalculated. Results only means that a formula stayed the same but its two saved results differed. When the file has no saved result the grid shows the formula.</p>
+<p>Use F7 and Shift + F7 to move through differences. Enter a cell address in either name box to jump there. Drag the divider to resize the results area.</p>
+<form method="dialog"><button>Close</button></form></dialog>
+<template id="pane"><section class="pane">
+<div class="title"><span></span><b></b><small></small></div>
+<div class="fx"><input aria-label="Cell address" spellcheck="false"><i>fx</i><code></code><small></small></div>
+<div class="grid"><div class="corner"></div><div class="cols"></div><div class="rows"></div>
+<div class="scroll" tabindex="0"><div class="canvas"></div></div></div>
+<div class="tabs"></div>
+</section></template>
+<noscript>Enable JavaScript to view this offline comparison.</noscript>
+<script type="application/json" id="payload"><!--DATA--></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const d=JSON.parse($('payload').textContent),s=d.summary;
+const fmt=n=>n.toLocaleString('en-GB');
+const kind=c=>c.action==='Formula to value'?'override':c.category;
+const kinds=[['data','Entered values',s.data],['formula','Formulas',s.formulas-s.hardcoded],
+             ['override','Hardcoded',s.hardcoded],['result','Results only',s.results]];
+const enabled=new Set(kinds.map(k=>k[0]));
+const byName=new Map(d.sheets.map(x=>[x.name,{...x,cells:new Map(),maxR:1,maxC:1}]));
+const panes=[];
+let sheet=d.sheets[0]?.name, addr='A1', hits=[], index=-1, page=0, pattern=null;
+let rowH=24, widths=[], offsets=[], zoom=1, formulas=false, fit=true, sync=true;
+const batch=100, cap=12000000;
+function add(parent,tag,text,cls){
+ const e=document.createElement(tag);
+ if(text!==undefined)e.textContent=text;
+ if(cls)e.className=cls;
+ parent.append(e);
+ return e;
+}
+function letters(i){
+ let name='';
+ while(i){i--;name=String.fromCharCode(65+i%26)+name;i=Math.floor(i/26)}
+ return name;
+}
+function coord(a){
+ const m=/^([A-Z]{1,3})([1-9]\d{0,6})$/.exec(a);
+ if(!m)return null;
+ let col=0;
+ for(const c of m[1])col=col*26+c.charCodeAt(0)-64;
+ return col<=16384&&+m[2]<=1048576?[col,+m[2]]:null;
+}
+function put(name,address,before,after,change){
+ const sh=byName.get(name),pos=coord(address);
+ if(!sh||!pos)return;
+ const [col,row]=pos;
+ sh.cells.set(address,{col,row,before,after,change});
+ sh.maxR=Math.max(sh.maxR,row);sh.maxC=Math.max(sh.maxC,col);
+}
+for(const [name,a,x,y=x] of d.context)put(name,a,x,y,null);
+for(const c of d.changes)put(c.sheet,c.address,c.before,c.after,c);
+function value(v,quote=false){
+ if(!v)return '';
+ if(v.kind==='text')return quote?JSON.stringify(v.value):v.value;
+ if(v.kind==='boolean')return v.value?'TRUE':'FALSE';
+ if(v.kind==='number'&&/^-?\d+(\.\d+)?$/.test(v.value)){
+   const [whole,frac]=v.value.split('.');
+   return whole.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(frac?'.'+frac:'');
+ }
+ return String(v.value);
+}
+function display(cell){
+ if(!cell)return '';
+ if(cell.formula&&(formulas||!cell.result))return cell.formula;
+ return value(cell.result);
+}
+function exact(cell){
+ if(!cell)return '';
+ if(cell.formula)return cell.formula;
+ return cell.result.kind==='number'?String(cell.result.value):value(cell.result);
+}
+function highlight(e,a,b){
+ e.replaceChildren();
+ if(!b||a===b){e.textContent=a;return}
+ let i=0,j=0,limit=Math.min(a.length,b.length);
+ while(i<limit&&a[i]===b[i])i++;
+ while(j<limit-i&&a[a.length-j-1]===b[b.length-j-1])j++;
+ e.append(a.slice(0,i));add(e,'mark',a.slice(i,a.length-j));e.append(a.slice(a.length-j));
+}
+function addressLabel(c){return c.sheet+'!'+c.address}
+function fitColumns(){
+ const sh=byName.get(sheet);
+ if(!sh)return;
+ rowH=Math.round(24*zoom);
+ document.documentElement.style.setProperty('--rh',rowH+'px');
+ document.documentElement.style.setProperty('--fs',14*zoom+'px');
+ const measure=document.createElement('canvas').getContext('2d');
+ measure.font='600 '+14*zoom+'px Calibri, "Segoe UI", Arial, sans-serif';
+ widths=Array(Math.min(16384,Math.max(sh.maxC+6,30))).fill(Math.round(90*zoom));
+ if(fit)for(const {col,before,after} of sh.cells.values()){
+   for(const cell of [before,after]){
+     if(!cell)continue;
+     const w=measure.measureText(display(cell).slice(0,100)).width;
+     widths[col-1]=Math.max(widths[col-1],Math.min(Math.ceil(19+w),Math.round(300*zoom)));
+   }
+ }
+ offsets=[0];
+ for(const w of widths)offsets.push(offsets.at(-1)+w);
+ const height=Math.min(cap,Math.max(50,Math.min(1048576,sh.maxR+12))*rowH);
+ for(const p of panes){
+   p.canvas.style.width=offsets.at(-1)+'px';
+   p.canvas.style.height=height+'px';
+ }
+}
+function columnAt(x){
+ let l=0,r=widths.length;
+ while(l<r){const m=(l+r)>>1;if(offsets[m+1]<=x)l=m+1;else r=m}
+ return l;
+}
+function scaleY(p){
+ const virtual=Math.min(1048576,byName.get(sheet).maxR+12)*rowH;
+ return virtual>cap?(virtual-p.sc.clientHeight)/(cap-p.sc.clientHeight):1;
+}
+function missing(p){
+ const state=byName.get(sheet).status;
+ return (p.key==='before'&&state==='Added')||(p.key==='after'&&state==='Removed');
+}
+function draw(p){
+ const sh=byName.get(sheet);
+ if(!sh)return;
+ const x=p.sc.scrollLeft,y=p.sc.scrollTop,virtualY=Math.round(y*scaleY(p));
+ const first=columnAt(x),last=Math.min(widths.length,columnAt(x+p.sc.clientWidth)+1);
+ const start=Math.floor(virtualY/rowH),end=Math.min(1048576,Math.ceil((virtualY+p.sc.clientHeight)/rowH));
+ const [ac,ar]=coord(addr);
+ const cols=document.createDocumentFragment(),rows=document.createDocumentFragment(),cells=document.createDocumentFragment();
+ const absent=missing(p);
+ const columns=[];
+ for(let c=first;c<last;c++){
+   const l=letters(c+1);
+   columns.push(l);
+   const h=add(cols,'div',l,ac===c+1?'sel':'');
+   h.style.cssText='left:'+(offsets[c]-x)+'px;width:'+widths[c]+'px';
+ }
+ for(let r=start;r<end;r++){
+   const top=r*rowH-virtualY;
+   const h=add(rows,'div',r+1,ar===r+1?'sel':'');
+   h.style.top=top+'px';
+   for(let c=first;c<last;c++){
+     const a=columns[c-first]+(r+1),obj=sh.cells.get(a),cell=obj?.[p.key],diff=obj?.change;
+     const changed=diff&&enabled.has(kind(diff));
+     const numeric=cell?.result&&cell.result.kind!=='text'&&!(formulas&&cell.formula);
+     let cls='cell'+(a===addr?' sel':'')+(numeric?' num':'');
+     if(changed)cls+=' diff '+kind(diff);
+     if(absent||(!obj&&d.omitted))cls+=' unknown';
+     const el=add(cells,'div',display(cell),cls);
+     el.dataset.address=a;
+     el.style.cssText='top:'+(top+y)+'px;left:'+offsets[c]+'px;width:'+widths[c]+'px';
+     if(cell||diff)el.title=a+'  '+(diff?diff.action+'  ':'')+(cell?exact(cell):'Blank');
+   }
+ }
+ p.cols.replaceChildren(cols);p.rows.replaceChildren(rows);p.canvas.replaceChildren(cells);
+}
+function redraw(){for(const p of panes)draw(p)}
+function reveal(p){
+ const [col,row]=coord(addr);
+ const x=offsets[col-1], y=(row-1)*rowH;
+ const top=p.sc.scrollTop*scaleY(p);
+ if(x<p.sc.scrollLeft||offsets[col]>p.sc.scrollLeft+p.sc.clientWidth)
+   p.sc.scrollLeft=Math.max(0,x-(p.sc.clientWidth-widths[col-1])/2);
+ if(y<top||y+rowH>top+p.sc.clientHeight)
+   p.sc.scrollTop=Math.max(0,(y-(p.sc.clientHeight-rowH)/2)/scaleY(p));
+}
+function align(p){
+ const other=panes.find(o=>o!==p);
+ if(!other)return;
+ other.sc.scrollLeft=p.sc.scrollLeft;
+ other.sc.scrollTop=p.sc.scrollTop;
+}
+function showSelection(){
+ const sh=byName.get(sheet);
+ if(!sh)return;
+ const cell=sh.cells.get(addr);
+ for(const p of panes){
+   p.input.value=addr;
+   const current=cell?.[p.key],other=cell?.[p.key==='before'?'after':'before'];
+   const absent=missing(p);
+   p.note.textContent=absent?'Sheet absent':sheet;
+   const text=absent?'Sheet absent':!cell&&d.omitted?'Outside included data':exact(current);
+   highlight(p.formula,text,current?.formula&&other?.formula?other.formula:'');
+   p.formula.title=text;
+   p.formula.scrollLeft=0;
+   p.saved.textContent=current?.formula?(current.result?'Saved '+value(current.result):'No saved result'):'';
+   p.saved.title=p.saved.textContent;
+   reveal(p);
+   draw(p);
+ }
+ const change=cell?.change;
+ let msg=sheet+'!'+addr+(change?'   '+change.action:'');
+ if(change?.action==='Formula to value'&&change.before.result?.kind===change.after.result.kind&&change.before.result.value===change.after.result.value)msg+=' — same saved value';
+ $('status').textContent=msg;
+ $('status').title=msg;
+}
+function setSheet(name){
+ if(!byName.has(name))return;
+ sheet=name;
+ for(const p of panes){
+   p.sc.scrollTo(0,0);
+   for(const tab of p.tabs.children){
+     const active=tab.dataset.name===sheet;
+     tab.setAttribute('aria-pressed',active);
+     if(active)p.tabs.scrollLeft=Math.max(0,tab.offsetLeft-p.tabs.offsetLeft-(p.tabs.clientWidth-tab.offsetWidth)/2);
+   }
+ }
+ fitColumns();
+}
+function selectCell(name,address){
+ if(name!==sheet)setSheet(name);
+ const sh=byName.get(sheet),pos=coord(address);
+ if(!sh||!pos)return;
+ addr=address;
+ if(pos[0]>sh.maxC||pos[1]>sh.maxR){
+   sh.maxC=Math.max(sh.maxC,pos[0]);sh.maxR=Math.max(sh.maxR,pos[1]);fitColumns();
+ }
+ const c=sh.cells.get(addr)?.change;
+ index=c?hits.indexOf(c):-1;
+ showSelection();
+ if(index>=0&&page!==Math.floor(index/batch)){page=Math.floor(index/batch);renderResults()}
+ markRow();
+}
+function makePane(key,file){
+ const el=$('pane').content.firstElementChild.cloneNode(true);
+ $('pair').append(el);
+ const q=sel=>el.querySelector(sel);
+ q('.title span').textContent=key;
+ q('.title b').textContent=file;
+ const p={key,sc:q('.scroll'),canvas:q('.canvas'),cols:q('.cols'),rows:q('.rows'),tabs:q('.tabs'),
+          formula:q('code'),input:q('input'),saved:q('.fx small'),note:q('.title small')};
+ panes.push(p);
+ p.sc.setAttribute('aria-label',key+' worksheet');
+ p.input.setAttribute('aria-label',key+' cell address');
+ p.input.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){p.input.value=addr;p.sc.focus()}
+   if(e.key!=='Enter')return;
+   const a=p.input.value.trim().toUpperCase().replaceAll('$','');
+   if(coord(a)){selectCell(sheet,a);p.sc.focus()}
+   else{p.input.value=addr;p.input.select();$('status').textContent='Use an Excel cell address such as B12.'}
+ });
+ p.input.onfocus=()=>p.input.select();
+ p.input.onblur=()=>p.input.value=addr;
+ p.canvas.onclick=e=>{const a=e.target.dataset.address;if(a){selectCell(sheet,a);p.sc.focus({preventScroll:true})}};
+ p.sc.addEventListener('scroll',()=>{if(sync)align(p);draw(p)},{passive:true});
+ p.sc.onkeydown=e=>{
+   const steps={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]};
+   const delta=steps[e.key];
+   if(!delta)return;
+   e.preventDefault();
+   const [col,row]=coord(addr);
+   selectCell(sheet,letters(Math.max(1,Math.min(16384,col+delta[0])))+Math.max(1,Math.min(1048576,row+delta[1])));
+ };
+ for(const x of d.sheets){
+   const t=add(p.tabs,'button',x.name);
+   t.dataset.name=x.name;
+   const absent=(key==='before'&&x.status==='Added')||(key==='after'&&x.status==='Removed');
+   if(absent)t.className='missing';
+   const count=x.data+x.formulas+x.results;
+   add(t,'span',absent?'absent':fmt(count));
+   t.title=x.status+' — '+fmt(count)+' changes';
+   t.onclick=()=>{
+     $('scope').value=x.name;
+     pattern=null;setSheet(x.name);filter();
+   };
+ }
+}
+function detail(tr,c,a,b){
+ const td=add(tr,'td');
+ if(!a){add(td,'small','Blank');return}
+ if(a.formula&&c.category!=='result'){
+   highlight(td,a.formula,b?.formula);
+   add(td,'small',a.result?'Saved '+value(a.result,true):'No saved result');
+ }else{
+   td.textContent=value(a.result,true);
+   if(a.formula)add(td,'small',a.formula);
+   else if(a.result?.kind==='error')add(td,'small','Excel error');
+ }
+}
+function markRow(){
+ for(const tr of $('body').rows){
+   const active=Number(tr.dataset.index)===index;
+   tr.classList.toggle('active',active);
+   tr.setAttribute('aria-selected',active);
+   if(active){
+     const box=$('results'),y=tr.getBoundingClientRect(),viewport=box.getBoundingClientRect();
+     if(y.top<viewport.top+28||y.bottom>viewport.bottom)box.scrollTop+=y.top-viewport.top-32;
+   }
+ }
+}
+function jump(i){
+ if(!hits.length)return;
+ const c=hits[(i+hits.length)%hits.length];
+ selectCell(c.sheet,c.address);
+}
+function renderResults(){
+ $('body').replaceChildren();
+ $('results').scrollTop=0;
+ const pages=Math.ceil(hits.length/batch);
+ $('pager').hidden=pages<=1;
+ $('back').disabled=page===0;$('forward').disabled=page+1>=pages;
+ $('page').textContent=(page+1)+' / '+pages;
+ $('count').textContent=fmt(hits.length)+' of '+fmt(s.cells);
+ $('prev').disabled=$('next').disabled=$('copy').disabled=!hits.length;
+ $('message').hidden=!!hits.length;
+ $('message').textContent=s.cells?'No changes match these filters.':'No changed cells.';
+ for(let i=page*batch;i<Math.min((page+1)*batch,hits.length);i++){
+   const c=hits[i],tr=add($('body'),'tr',undefined,kind(c));
+   tr.dataset.index=i;tr.tabIndex=0;
+   add(tr,'td',c.sheet);add(tr,'td',c.address);
+   const action=add(tr,'td');add(action,'span','','swatch');action.append(c.action);
+   detail(tr,c,c.before,c.after);detail(tr,c,c.after,c.before);
+   tr.onclick=()=>jump(i);
+   tr.onkeydown=e=>{
+     if(e.key==='Enter'||e.key===' '){e.preventDefault();jump(i)}
+     if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+       e.preventDefault();jump(i+(e.key==='ArrowUp'?-1:1));$('body').querySelector('.active')?.focus({preventScroll:true});
+     }
+   };
+ }
+ markRow();
+}
+function filter(){
+ const q=$('search').value.trim().toLowerCase(),scope=$('scope').value;
+ hits=d.changes.filter(c=>{
+   if(!enabled.has(kind(c))||(scope&&scope!==c.sheet))return false;
+   if(pattern){
+     const [col,row]=coord(c.address);
+     if(c.sheet!==pattern.sheet||col!==pattern.col||row<pattern.first||row>pattern.last)return false;
+   }
+   return !q||[addressLabel(c),c.action,exact(c.before),exact(c.after),value(c.before?.result),value(c.after?.result),
+      c.before?.result?.value,c.after?.result?.value].join(' ').toLowerCase().includes(q);
+ });
+ page=0;index=-1;
+ renderResults();
+ if(hits.length)jump(0);
+ else if(sheet)selectCell(scope||sheet,'A1');
+ $('all').textContent=enabled.size===kinds.length?'Clear all':'Select all';
+ for(const t of $('runs').children)t.setAttribute('aria-pressed',t.dataset.key===pattern?.key);
+}
+function toggleAll(on){
+ for(const i of $('kinds').querySelectorAll('input')){
+   i.checked=on;
+   if(on)enabled.add(i.value);else enabled.delete(i.value);
+ }
+}
+function reset(){
+ pattern=null;$('search').value='';$('scope').value='';toggleAll(true);filter();
+}
+function copyCell(x){
+ let text=String(x??'').replace(/[\t\r\n]+/g,' ');
+ if(/^\s*[=+@-]/.test(text))text="'"+text;
+ return text;
+}
+$('copy').onclick=async()=>{
+ const list=[['Worksheet','Cell','Change','Before','After','Saved before','Saved after']];
+ for(const c of hits)list.push([c.sheet,c.address,c.action,exact(c.before),exact(c.after),
+    c.before?.formula?value(c.before.result):'',c.after?.formula?value(c.after.result):'']);
+ await copyRows(list,'Copied '+fmt(list.length-1)+' results');
+};
+async function copyRows(list,confirmation){
+ const text=list.map(r=>r.map(copyCell).join('\t')).join('\n');
+ try{
+   await navigator.clipboard.writeText(text);
+ }catch{
+   const area=add(document.body,'textarea');area.value=text;area.select();
+   const ok=document.execCommand('copy');area.remove();
+   if(!ok){$('status').textContent='Clipboard access unavailable. Select and copy the results manually.';return}
+ }
+ $('status').textContent=confirmation;
+}
+$('caption').textContent=d.before+'   —   '+d.after;
+document.title=d.before+' vs '+d.after+' | whatsthediff';
+$('total').textContent=fmt(s.cells)+' changed '+(s.cells===1?'cell':'cells');
+$('summary').textContent=fmt(s.data)+' entered values, '+fmt(s.formulas)+' formula changes (including '+fmt(s.hardcoded)+' replaced with values) and '+fmt(s.results)+' saved results only. '+fmt(s.sheets_added)+' sheets added and '+fmt(s.sheets_removed)+' removed. Absolute numeric tolerance is '+d.tolerance+'.';
+$('privacy').textContent='This report includes changed cells and '+fmt(d.context.length)+' surrounding populated cells. '+(d.omitted?fmt(d.omitted)+' additional cells were omitted. Shading with diagonal lines marks unavailable context.':'');
+$('notice').textContent=s.missing_results?fmt(s.missing_results)+' formula cells lack saved results.':'';
+const alerts=[];
+if(d.omitted)alerts.push(fmt(d.omitted)+' context cells omitted');
+if(s.missing_results)alerts.push(fmt(s.missing_results)+' saved results unavailable');
+if(d.tolerance)alerts.push('Tolerance '+d.tolerance);
+$('warning').hidden=!alerts.length;$('warning').textContent=alerts.join(' / ');
+$('info').onclick=()=>$('help').showModal();
+for(const x of d.sheets){
+ const op=add($('scope'),'option',x.name+' ('+(x.status==='Added'||x.status==='Removed'?x.status+', ':'')+fmt(x.data+x.formulas+x.results)+')');
+ op.value=x.name;
+}
+for(const [key,label,count] of kinds){
+ const l=add($('kinds'),'label',undefined,key);
+ const cb=add(l,'input');cb.type='checkbox';cb.value=key;cb.checked=true;
+ add(l,'span','','swatch');l.append(label);add(l,'b',fmt(count));
+ cb.onchange=()=>{pattern=null;if(cb.checked)enabled.add(key);else enabled.delete(key);filter()};
+}
+$('runTitle').hidden=!d.patterns.length;
+for(const r of d.patterns){
+ const key=r.sheet+'!'+r.start+':'+r.end;
+ const b=add($('runs'),'button',key+'  ('+fmt(r.count)+')');
+ b.dataset.key=key;
+ b.onclick=()=>{
+   if(pattern?.key===key){reset();return}
+   pattern={key,sheet:r.sheet,col:coord(r.start)[0],first:coord(r.start)[1],last:coord(r.end)[1]};
+   $('scope').value=r.sheet;$('search').value='';toggleAll(true);filter();
+ };
+}
+$('scope').onchange=()=>{pattern=null;if($('scope').value)setSheet($('scope').value);filter()};
+$('all').onclick=()=>{pattern=null;toggleAll(enabled.size<kinds.length);filter()};
+$('search').oninput=()=>{pattern=null;filter()};
+$('reset').onclick=reset;
+$('back').onclick=()=>{page--;renderResults();jump(page*batch)};
+$('forward').onclick=()=>{page++;renderResults();jump(page*batch)};
+$('prev').onclick=()=>jump(index===-1?hits.length-1:index-1);
+$('next').onclick=()=>jump(index+1);
+document.addEventListener('keydown',e=>{
+ if(e.key==='F7'&&!$('help').open&&$('overview').hidden){e.preventDefault();$(e.shiftKey?'prev':'next').click()}
+});
+$('sync').onclick=()=>{
+ sync=!sync;$('sync').setAttribute('aria-pressed',sync);
+ if(sync)align(panes[0]);
+};
+$('fit').onclick=()=>{
+ fit=!fit;$('fit').setAttribute('aria-pressed',fit);fitColumns();showSelection();
+};
+$('formulas').onclick=()=>{
+ formulas=!formulas;$('formulas').setAttribute('aria-pressed',formulas);fitColumns();showSelection();
+};
+$('zoom').oninput=()=>{
+ zoom=Number($('zoom').value)/100;$('pct').textContent=$('zoom').value+'%';fitColumns();showSelection();
+};
+function resize(ratio){
+ const v=Math.min(78,Math.max(30,Math.round(ratio)));
+ $('main').style.setProperty('--split',v+'%');$('split').setAttribute('aria-valuenow',v);
+}
+const splitter=$('split');
+splitter.onpointerdown=e=>splitter.setPointerCapture(e.pointerId);
+splitter.onpointermove=e=>{
+ if(!splitter.hasPointerCapture(e.pointerId))return;
+ const rect=$('main').getBoundingClientRect();
+ resize(100*(e.clientY-rect.top)/rect.height);
+};
+splitter.ondblclick=()=>resize(58);
+splitter.onkeydown=e=>{
+ if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+   e.preventDefault();resize(+splitter.getAttribute('aria-valuenow')+(e.key==='ArrowUp'?-4:4));
+ }
+};
+makePane('before',d.before);makePane('after',d.after);
+if(sheet){
+ setSheet(sheet);filter();
+ const observer=new ResizeObserver(redraw);
+ panes.forEach(p=>observer.observe(p.sc));
+}else{renderResults();$('status').textContent='No worksheets found.'}
+// Workbook totals are independent of the current comparison filters.
+const metrics=[
+ ['data','Value changes',['data'],'data'],
+ ['formulas','Formula changes',['formula','override'],'formula'],
+ ['results','Results only',['result'],'result'],
+ ['cells','Total',null,''],
+ ['hardcoded','Hardcoded',['override'],'override']
+];
+const summaryRows=[['Worksheet','Status',...metrics.map(m=>m[1])]];
+for(const label of summaryRows[0].slice(0,2))add($('sumHead'),'th',label).scope='col';
+for(const [key,label,types,cls] of metrics){
+ const th=add($('sumHead'),'th');th.scope='col';
+ if(cls)add(th,'span','','swatch '+cls);
+ const short={data:'Values',formulas:'Formulas',results:'Results only',cells:'Total',hardcoded:'Hard-coded'};
+ add(th,'span',label,'longLabel');add(th,'span',short[key],'shortLabel');
+}
+function showSummary(on){
+ $('overview').hidden=!on;
+ $('main').hidden=$('ribbon').hidden=on;
+ $('zoom').parentElement.hidden=on;
+ $('compareTab').setAttribute('aria-pressed',!on);
+ $('summaryTab').setAttribute('aria-pressed',on);
+ if(on){
+   $('status').textContent='All worksheets';
+ }else if(sheet){
+   showSelection();markRow();
+ }
+}
+function inspectCount(name,types){
+ showSummary(false);
+ pattern=null;$('search').value='';$('scope').value=name;
+ toggleAll(!types);
+ for(const cb of $('kinds').querySelectorAll('input')){
+   if(types?.includes(cb.value)){cb.checked=true;enabled.add(cb.value)}
+ }
+ if(name)setSheet(name);
+ filter();
+ $('body').querySelector('.active')?.focus({preventScroll:true});
+}
+function summaryRow(item,whole=false){
+ const name=whole?'':item.name;
+ const label=whole?'Workbook total':item.name;
+ const tr=add($('sumRows'),'tr',undefined,whole?'sum':'');
+ const row=[label,whole?'':item.status];
+ function link(text,types,title){
+   const td=add(tr,'td',undefined,'link');
+   const b=add(td,'button',text);
+   b.setAttribute('aria-label',title);b.title=title;b.onclick=()=>inspectCount(name,types);
+ }
+ if(whole)add(tr,'td',label);
+ else {
+   link(label,null,'Open worksheet '+name);
+   add(tr.lastElementChild,'span',item.status,'mobileStatus');
+ }
+ add(tr,'td',row[1]);
+ for(const [key,title,types] of metrics){
+   const n=item[key];row.push(n);
+   if(n)link(fmt(n),types,label+' — '+title+' ('+fmt(n)+')');
+   else add(tr,'td','0');
+ }
+ summaryRows.push(row);
+}
+summaryRow(s,true);
+for(const x of d.sheets)summaryRow(x);
+const statuses=['Changed','Added','Removed','Unchanged'].map(status=>[status,d.sheets.filter(x=>x.status===status).length]);
+$('sheetStats').textContent=fmt(d.sheets.length)+(d.sheets.length===1?' worksheet':' worksheets')+' ('+
+ statuses.filter(([,n])=>n).map(([status,n])=>fmt(n)+' '+status.toLowerCase()).join(', ')+')';
+if(!d.sheets.length)$('sheetStats').textContent='No worksheets';
+$('sheetNotes').textContent=[
+ s.sheets_added||s.sheets_removed?'Each populated cell on an added or removed sheet counts as a change.':'',
+ s.missing_results?fmt(s.missing_results)+' formula cells lack a saved result.':'',
+ d.tolerance?'Absolute numeric tolerance is '+d.tolerance+'.':''
+].filter(Boolean).join(' ');
+$('copySummary').onclick=()=>copyRows(summaryRows,'Workbook summary copied');
+$('summaryTab').onclick=()=>showSummary(true);
+$('compareTab').onclick=()=>showSummary(false);
+</script>
+</body>
+</html>

@@ -4,9 +4,7 @@
 
 Compare two Excel workbooks in Python. See which values changed, which formulas were edited and which formulas stayed the same but returned different saved results. Open the comparison side by side in your browser. No Excel installation required.
 
-> Dear Microsoft, we wanted to compare two spreadsheets. Thanks to Spreadsheet Compare, we first had to [compare Microsoft 365 plans](https://support.microsoft.com/en-us/excel/compare-two-versions-of-a-workbook-by-using-spreadsheet-compare).
->
-> **How dare you.**
+> Why this tool? Because no one knows which version of M365 ships with Spreadsheet Compare
 
 ## Quick start
 

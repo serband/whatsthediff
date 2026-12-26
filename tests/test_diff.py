@@ -1,3 +1,4 @@
+from importlib import import_module
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -114,7 +115,7 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(_classify(formula("=C1"), formula("=C2"), 0)[0], "formula")
         self.assertEqual(_classify(formula("=C1",0), formula("=C1",1), 0)[0], "result")
         rows = [[(formula("=B1"),)], [(formula("=B1", 10),)], (), (), (), ()]
-        with patch("whatsthediff.compare._rows", side_effect=rows):
+        with patch.object(import_module("whatsthediff.compare"), "_rows", side_effect=rows):
             report = compare(OLD, OLD)
         self.assertFalse(report.changes)
         self.assertEqual(report.summary["missing_results"], 1)

@@ -12,10 +12,16 @@ With Python 3.10 or later, run
 
 ```sh
 python -m pip install whatsthediff
-python -m whatsthediff before.xlsx after.xlsx -o comparison.html
+python -m whatsthediff "before.xlsx" "after.xlsx" -o "comparison.html"
 ```
 
-Open `comparison.html` in your browser. Select **Summary** for the whole workbook, then click a count to jump to those changes. Use **Copy summary** to copy the table and paste it into Excel.
+Keep the quotes when a filename or folder contains spaces. For example,
+
+```sh
+python -m whatsthediff "Budget 2025.xlsx" "Budget 2026.xlsx" -o "Budget Comparison.html"
+```
+
+Open the HTML file you named after `-o` in your browser. Select **Summary** for the whole workbook, then click a count to jump to those changes. Use **Copy summary** to copy the table and paste it into Excel.
 
 ## The total still looks right
 

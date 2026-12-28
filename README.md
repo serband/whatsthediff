@@ -8,6 +8,12 @@ Compare two Excel workbooks in Python. See which values changed, which formulas 
 
 [![Side-by-side comparison of Orders!E7 showing the formula =B7*C7 replaced by 18000, with the same displayed value in both workbooks](https://raw.githubusercontent.com/serband/whatsthediff/main/docs/comparison.png)](https://raw.githubusercontent.com/serband/whatsthediff/main/docs/comparison.png)
 
+## Use it in your browser
+
+[Open whatsthediff](https://serband.github.io/whatsthediff/) and choose **Run in your browser** or **Download the offline edition**. Both run on your device without uploading workbooks. No Python installation required.
+
+Choose **Try example** to see the comparison above. **Save HTML report** saves the results as a separate file.
+
 ## Quick start
 
 With Python 3.10 or later, run

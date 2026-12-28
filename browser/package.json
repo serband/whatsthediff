@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "playwright": "1.66.1",
+    "pyodide": "314.0.8"
+  },
+  "name": "whatsthediff-browser",
+  "private": true
+}

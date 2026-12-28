@@ -10,3 +10,7 @@ dist/
 !src/whatsthediff/report.html
 .DS_Store
 AGENTS.md
+browser/node_modules/
+browser/wheels/
+browser/site/
+browser/test-output/

@@ -6,6 +6,8 @@ Compare two Excel workbooks in Python. See which values changed, which formulas 
 
 > Why this tool? Because no one knows which version of M365 ships with Spreadsheet Compare
 
+[![Side-by-side comparison of Orders!E7 showing the formula =B7*C7 replaced by 18000, with the same displayed value in both workbooks](https://raw.githubusercontent.com/serband/whatsthediff/main/docs/comparison.png)](https://raw.githubusercontent.com/serband/whatsthediff/main/docs/comparison.png)
+
 ## Quick start
 
 With Python 3.10 or later, run
